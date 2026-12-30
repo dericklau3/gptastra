@@ -20,7 +20,7 @@ const displayDomain = domain.hostname.startsWith(config.name.toLowerCase() + '.'
   : domain.host
 export const site = { ...config, domain: domain.origin, displayDomain }
 export function checkImages(files) {
-  for (const path of [site.logo, site.supportQr, ...(site.favicon ? [site.favicon] : [])]) {
+  for (const path of [site.logo, site.shareImage, site.supportQr, ...(site.favicon ? [site.favicon] : [])]) {
     const type = files.get('/' + path.split('?')[0])?.[0]
     if (!type?.startsWith('image/')) throw new Error('请检查 public 下的图片路径 ' + path)
   }

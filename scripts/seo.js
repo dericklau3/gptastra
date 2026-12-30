@@ -11,6 +11,7 @@ const icons = site.favicon ? `<link rel="icon" href="/${Bun.escapeHTML(site.favi
 
 const origin = site.domain
 const escape = Bun.escapeHTML
+const shareImage = new URL(site.shareImage, origin).href
 const link = guide => `<a href="../${guide.slug}/">${guide.name} 套餐</a>`
 const productLinks = list => `<div class="product-links">${list.map(link).join('')}</div>`
 
@@ -19,7 +20,7 @@ function metadata(html, path, description, type, date, updated) {
   description = renderSite(description, String)
   const url = origin + path
   const publisher = { '@type': 'Organization', name: site.name, url: origin + '/' }
-  const page = { '@type': type, name: title, url, description, inLanguage: 'zh-CN', publisher }
+  const page = { '@type': type, name: title, url, description, inLanguage: 'zh-CN', image: shareImage, publisher }
   if (date) Object.assign(page, {
     author: publisher, dateModified: updated, headline: html.match(/<h1>(.*?)<\/h1>/)[1], datePublished: date, mainEntityOfPage: url,
   })
@@ -48,6 +49,16 @@ function metadata(html, path, description, type, date, updated) {
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
+<meta property="og:image" content="${escape(shareImage)}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escape(site.name)} AI 会员开通与充值服务">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escape(title)}">
+<meta name="twitter:description" content="${escape(description)}">
+<meta name="twitter:image" content="${escape(shareImage)}">
+<meta name="twitter:image:alt" content="${escape(site.name)} AI 会员开通与充值服务">
 <script type="application/ld+json">${json}</script>
 </head>`)
 }

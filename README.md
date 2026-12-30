@@ -22,6 +22,7 @@ bun run dev
 | `theme` | 本目录使用 `green`，对应 `themes/green.css`。 |
 | `logo`、`supportQr`、`supportHours` | Logo、客服二维码和客服时间。图片路径相对 `public/`，不加开头的斜杠。 |
 | `favicon` | 留空时使用原有多尺寸图标，填写路径时全站使用指定的单个图标。 |
+| `shareImage` | 全站分享封面，使用 1200 × 630 PNG，替换时换用新文件名以避免旧图缓存。 |
 | `shopUrl`、`redeemUrl` | 第三方购买及兑换地址，均需使用 HTTPS。兑换时自动附加来源域名和入口参数。 |
 | `gtmId` | Google Tag Manager 容器 ID。填空字符串时关闭统计，首页使用普通页面的安全策略。 |
 

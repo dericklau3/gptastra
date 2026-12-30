@@ -88,6 +88,11 @@ test('不公开仓库、脚本、配置或备份，拒绝写请求', () => {
 
 test('站点地图与所有页面的规范地址、摘要、结构化数据一致', async () => {
   const origin = site.domain
+  const cover = new URL(site.shareImage, origin)
+  const response = serve(cover.pathname)
+  expect(response.headers.get('Content-Type')).toBe('image/png')
+  const png = Buffer.from(await response.arrayBuffer())
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630])
   const xml = serve('/sitemap.xml')
   expect(xml.headers.get('Content-Type')).toContain('application/xml')
   const urls = [...(await xml.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1])
@@ -107,6 +112,10 @@ test('站点地图与所有页面的规范地址、摘要、结构化数据一�
     summaries.add(summary)
     const [page, crumbs] = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph']
     expect(page.url).toBe(url)
+    expect(page.image).toBe(cover.href)
+    expect(html).toContain(`<meta property="og:image" content="${cover.href}">`)
+    expect(html).toContain(`<meta name="twitter:image" content="${cover.href}">`)
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">')
     expect(Bun.escapeHTML(page.name)).toBe(title)
     expect(page.publisher.name).toBe(site.name)
     expect(Bun.escapeHTML(page.description)).toBe(summary)
