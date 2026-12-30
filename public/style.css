@@ -258,7 +258,10 @@ dialog:has(.tutorial-modal) h2{font-size:clamp(19px,4vw,28px)}
 .hero h1 {font-size:clamp(34px,5.2vw,64px);line-height:1.2;letter-spacing:-1.7px;margin:0;color:white;text-shadow:0 0 46px #48ead666}
 .hero .copy p {font-size:24px;line-height:1.45;font-weight:700;margin:5px 0 0;background:var(--aqua);background-clip:text;color:transparent}
 .hero .actions {width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:28px auto;padding:18px 25px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(165deg,#17222170,#17191ca6)}
-.pass {width:90px;display:block;filter:drop-shadow(0 4px 10px #0ddbb417)}
+.pass {position:relative;container-type:inline-size;width:90px;aspect-ratio:5/3;overflow:hidden;border:1px solid #38edce;border-radius:8px;background:linear-gradient(145deg,#0c2728,#144341 65%,#20bcad);box-shadow:0 4px 10px #0ddbb417}
+.pass::before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 2px,#63ffe194 2px 3px);mask-image:linear-gradient(135deg,transparent 54%,black 83%)}
+.pass img {position:absolute;left:7%;top:8%;width:22%}
+.pass span {position:absolute;left:7%;bottom:12%;font:800 11cqw/1 Arial,sans-serif;letter-spacing:-.025em;white-space:nowrap;color:white;text-shadow:0 1px 3px #003a37}
 .actions .btn,.actions .tutorial-entry {background:none;box-shadow:none;border:0;height:auto;min-width:0;width:auto;font-size:16px;line-height:1.5;padding:8px 0;color:#fafafa;margin:0;white-space:nowrap;font-weight:500}
 .actions .primary {color:var(--primary);font-weight:650}
 .actions :is(a,button):hover {color:var(--primary);text-shadow:var(--halo)}
@@ -323,7 +326,7 @@ dialog,dialog:has(.tutorial-modal) #panel>.row,dialog:has(.about-content) #panel
   .hero .actions {margin:24px auto;gap:8px;padding:13px 12px}
   .hero .actions :is(.btn,.tutorial-entry) {font-size:13px;width:auto;padding:0;height:auto;gap:4px}
   .actions i,.actions svg {width:15px;height:15px}
-  .pass {width:16%}
+  .pass {width:clamp(56px,18%,78px);border-radius:5px}
   .traits {font-size:13px;padding:0;justify-content:space-around}
   .traits span {gap:5px}
   .traits i,.traits svg {width:18px;height:18px}

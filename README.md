@@ -1,6 +1,6 @@
 # GPTASTRA 青绿深色版
 
-本版本采用深色背景、青绿光晕和居中会员入口。品牌标识和会员卡分别位于 `public/assets/astra.svg` 和 `public/assets/pass.svg`。独立上线前请核对域名、GTM、店铺、客服和兑换信息。
+本版本采用深色背景、青绿光晕和居中会员入口。首页会员卡与导航共用 `site.config.js` 中的品牌标识，默认使用 `public/assets/astra.svg`。独立上线前请核对域名、GTM、店铺、客服和兑换信息。
 
 使用 Bun 1.3.11 开发和构建，无第三方运行依赖。
 
