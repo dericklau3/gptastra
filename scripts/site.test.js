@@ -209,7 +209,7 @@ test('首页对话保留主题跳转，滚动区只显示时间和对话', async
   expect(section).toContain('<strong>会员充值反馈</strong>')
   expect(section).not.toContain('chat-toggle')
   expect(section.split('class="chat-logo" src="' + Bun.escapeHTML(site.logo) + '"')).toHaveLength(5)
-  expect(section.split('<small>' + Bun.escapeHTML(site.displayDomain) + ' 客服</small>')).toHaveLength(5)
+  expect(section.split('<small>' + Bun.escapeHTML(site.name) + ' 客服</small>')).toHaveLength(5)
   for (const name of ['林先生','周女士','陈先生','许女士']) {
     expect(section).toContain('>'+name[0]+'</b><div><small>'+name+'</small>')
   }

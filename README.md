@@ -18,7 +18,7 @@ bun run dev
 
 | 配置 | 用途 |
 | --- | --- |
-| `name`、`domain` | 显示名称和 HTTPS 根地址。导航、页脚、文章、服务页和 SEO 共用，客服署名及关于弹窗显示域名。 |
+| `name`、`domain` | 显示名称和 HTTPS 根地址。导航、页脚、文章、服务页和 SEO 共用，客服署名显示品牌名，关于弹窗显示域名。 |
 | `theme` | 本目录使用 `green`，对应 `themes/green.css`。 |
 | `logo`、`supportQr`、`supportHours` | Logo、客服二维码和客服时间。图片路径相对 `public/`，不加开头的斜杠。 |
 | `favicon` | 留空时使用原有多尺寸图标，填写路径时全站使用指定的单个图标。 |
