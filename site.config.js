@@ -1,10 +1,10 @@
 // 仅填写可公开的信息。图片路径相对于 public/，更换品牌时也请替换教程截图。
 export default {
-  name: 'gptastra',
+  name: 'GPTASTRA',
   domain: 'https://gptastra.online',
   theme: 'green', // 对应 themes/<名称>.css
-  logo: 'assets/brand.svg?v=mint1',
-  favicon: '', // 留空使用 public/ 下原有的多尺寸 ICO、PNG，或指定单个 SVG、PNG、ICO
+  logo: 'assets/astra.svg',
+  favicon: 'assets/astra.svg', // 留空使用 public/ 下原有的多尺寸 ICO、PNG，或指定单个 SVG、PNG、ICO
   shopUrl: 'https://wzyp.cn/shop/gptastra',
   redeemUrl: 'https://ai.manai.lol/',
   supportQr: 'assets/support-qr.png',

@@ -14,7 +14,11 @@ if (!/^[a-z0-9_-]+$/i.test(config.theme)) throw new Error('主题名无效')
 if (config.gtmId && !/^GTM-[A-Z0-9]+$/.test(config.gtmId)) throw new Error('GTM 容器 ID 无效')
 if (!config.name.trim()) throw new Error('请填写站点名称')
 
-export const site = { ...config, domain: domain.origin }
+// 页面文案沿用品牌大小写，链接及 SEO 地址仍使用规范域名。
+const displayDomain = domain.hostname.startsWith(config.name.toLowerCase() + '.')
+  ? config.name + domain.host.slice(config.name.length)
+  : domain.host
+export const site = { ...config, domain: domain.origin, displayDomain }
 export function checkImages(files) {
   for (const path of [site.logo, site.supportQr, ...(site.favicon ? [site.favicon] : [])]) {
     const type = files.get('/' + path.split('?')[0])?.[0]
@@ -25,5 +29,5 @@ export function checkImages(files) {
 // 页面文本和属性按 HTML 转义。结构化数据先填入原文，再由 JSON.stringify 编码。
 export function renderSite(text, escape = Bun.escapeHTML) {
   return text.replace(/\{\{(name|domain|logo|shopUrl|redeemUrl|supportQr|supportHours)\}\}/g,
-    (_, key) => escape(key === 'domain' ? domain.host : site[key]))
+    (_, key) => escape(key === 'domain' ? site.displayDomain : site[key]))
 }
