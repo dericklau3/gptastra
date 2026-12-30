@@ -1,4 +1,4 @@
-name: Publish GitHub Pages
+name: Test site and optionally publish GitHub Pages
 on:
   push:
     branches: [main]
@@ -22,9 +22,11 @@ jobs:
       - run: bun run test
       - run: bun run pages
       - uses: actions/upload-pages-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           path: dist/pages
   deploy:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     permissions:

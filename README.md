@@ -49,9 +49,11 @@ bun run test
 bun run pages
 ```
 
-`bun run test` 会先运行 `bun run build`，清空 dist 并生成 Worker 和托管配置，然后验证资源、路由、安全响应头、SEO 元数据、站点地图和静态套餐。最后运行 `bun run pages` 生成 GitHub Pages 使用的 `dist/pages/`。本地命令均不会发布网站。
+`bun run test` 会先运行 `bun run build`，清空 dist 并生成 Worker 和托管配置，然后验证资源、路由、安全响应头、SEO 元数据、站点地图和静态套餐。最后运行 `bun run pages` 生成 Cloudflare Pages 使用的 `dist/pages/`。本地命令均不会发布网站。
 
-推送到 main 分支后，GitHub Actions 会自动测试并发布 dist/pages 到 https://gptastra.online。自定义域名在仓库 Settings → Pages 中维护。上线后核对正式域名与规范链接是否一致，再向已验证站点的搜索引擎管理平台提交站点根目录的 `sitemap.xml` 。可抽查首页、产品页和文章的收录情况，并按查询词、落地页跟踪展示、点击及排名变化。
+推送到 `main` 分支后，Cloudflare Pages 项目 `gptastra` 使用 `BUN_VERSION=1.3.11` 运行 `bun run pages`，将 `dist/pages` 发布到 https://gptastra.online。根域名和 www 在该项目的 Custom domains 中维护。GitHub Actions 并行运行测试，仅在手动触发工作流时发布到备用的 GitHub Pages。
+
+上线后核对正式域名与规范链接是否一致，再向已验证站点的搜索引擎管理平台提交站点根目录的 `sitemap.xml` 。可抽查首页、产品页和文章的收录情况，并按查询词、落地页跟踪展示、点击及排名变化。
 
 ## 专题与服务页面
 
@@ -61,6 +63,6 @@ bun run pages
 
 ## 缓存和性能
 
-`scripts/optimize.js` 逐个压缩 CSS 和 JS，文件名包含内容指纹。开发服务禁用缓存，Worker 对带指纹的资源使用一年 immutable 缓存，HTML 和站点地图需重新验证。GitHub Pages 仅接收静态文件，响应头、压缩和重定向由托管平台及边缘配置决定。若配置边缘缓存，仅匹配带 16 位十六进制指纹的 CSS 和 JS，发布后核查响应头和资源状态。不要将长期缓存应用到 HTML。
+`scripts/optimize.js` 逐个压缩 CSS 和 JS，文件名包含内容指纹。开发服务禁用缓存，Worker 对带指纹的资源使用一年 immutable 缓存，HTML 和站点地图需重新验证。Cloudflare Pages 仅接收静态文件，响应头、压缩和重定向由托管平台及边缘配置决定。若配置边缘缓存，仅匹配带 16 位十六进制指纹的 CSS 和 JS，发布后核查响应头和资源状态。不要将长期缓存应用到 HTML。
 
 上线后在真实页面上检查移动端和桌面端的 LCP、INP、CLS。对比同一网络和设备条件下的结果，区分实验室测量和真实用户数据。
