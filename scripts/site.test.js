@@ -125,7 +125,7 @@ test('首页仅展示 ChatGPT 的两档月费，所有产品指南仍可访问',
   const home = await serve('/').text()
   const cards = home.split('id="products">')[1].split('<p class="plan-note">')[0]
   expect([...cards.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1])).toEqual(['ChatGPT'])
-  expect([...cards.matchAll(/<strong>(\d+)<\/strong>/g)].map(m => Number(m[1]))).toEqual([138, 690])
+  expect([...cards.matchAll(/<strong>(\d+)<\/strong>/g)].map(m => Number(m[1]))).toEqual([138, 680])
   for (const {slug, brand, tier} of guides) {
     const visible = brand === 'ChatGPT'
     expect(cards.includes(`href="${slug}/"`)).toBe(visible)

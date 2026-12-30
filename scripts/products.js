@@ -3,7 +3,7 @@ const converted=usd=>Math.ceil(usd*rate)
 export const products=[
  {name:'ChatGPT',logo:'chatgpt-favicon',default:0,tiers:[
   ['Plus','日常问答、写作与多模态创作',138,['进阶推理与文件分析','图像生成与编辑','Codex 编程辅助']],
-  ['Pro','高强度研究、推理与软件开发',690,['专业推理模式','更高深度研究额度','更高 Codex 使用额度']]
+  ['Pro','高强度研究、推理与软件开发',680,['专业推理模式','更高深度研究额度','更高 Codex 使用额度']]
  ]},
  {name:'Claude',hideCard:true,logo:'claude-color',default:0,tiers:[
   ['Pro','长文分析、内容写作与编程',191,['长文档阅读与总结','Claude Code 编程','项目知识空间']],
