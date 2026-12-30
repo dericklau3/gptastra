@@ -7,7 +7,7 @@ export default {
   favicon: 'assets/astra.svg', // 留空使用 public/ 下原有的多尺寸 ICO、PNG，或指定单个 SVG、PNG、ICO
   shopUrl: 'https://wzyp.cn/shop/gptastra',
   redeemUrl: 'https://ai.manai.lol/',
-  supportQr: 'assets/support-qr.png',
+  supportQr: 'assets/support-qr.png?v=wecom1',
   supportHours: '08:00–24:00',
   gtmId: 'GTM-5BBJXC3W', // 留空关闭统计以及首页对应的 CSP 放行
 }
