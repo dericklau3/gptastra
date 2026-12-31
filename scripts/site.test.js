@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { expect, test } from 'bun:test'
 import worker from '../dist/server/index.js'
 import { site } from './site.js'
@@ -25,7 +24,7 @@ test('构建产物逐文件匹配源码，所有页面的静态引用可访问',
   }
 })
 
-test('仅首页加载一次 Google Tag Manager，页面和响应头允许初始化脚本', async () => {
+test('全站提供 Cookie 设置，仅首页允许经同意动态加载 GTM', async () => {
   const response = serve('/')
   const home = await response.text()
   if (!site.gtmId) {
@@ -34,13 +33,12 @@ test('仅首页加载一次 Google Tag Manager，页面和响应头允许初始�
     expect(response.headers.get('Content-Security-Policy')).toBe(serve('/blog/').headers.get('Content-Security-Policy'))
     return
   }
-  const src = 'https://www.googletagmanager.com/gtm.js?id=' + site.gtmId
-  expect(home.split('</head>')[0].split(src)).toHaveLength(2)
-  const scripts = home.split(`<script async src="${src}"></script>`)[0]
-  const init = scripts.slice(scripts.lastIndexOf('<script>') + '<script>'.length, scripts.lastIndexOf('</script>'))
-  expect(init).toContain("window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'})")
-  expect(init).toContain("gtag('js', new Date())")
-  const hash = createHash('sha256').update(init).digest('base64')
+  expect(home).not.toContain('googletagmanager.com/gtm.js')
+  expect(home.split('data-gtm="' + site.gtmId + '"')).toHaveLength(2)
+  expect(home).toContain('id="cookie-settings"')
+  expect(home).toContain('href="https://business.safety.google/privacy/" target="_blank" rel="noopener noreferrer">Google 数据使用说明</a>')
+  expect(home).toContain('id="cookie-reject">拒绝</button>')
+  expect(home).toContain('id="cookie-accept">允许</button>')
   const meta = home.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1]
   const rules = new Map(meta.split('; ').map(rule => {
     const [name, ...sources] = rule.split(' ')
@@ -48,7 +46,7 @@ test('仅首页加载一次 Google Tag Manager，页面和响应头允许初始�
   }))
   expect(rules.get('script-src')).toEqual(rules.get('script-src-elem').slice(0, -1))
   expect(rules.get('script-src-elem')).toEqual([
-    "'self'", `'sha256-${hash}'`, 'https://www.googletagmanager.com',
+    "'self'", 'https://www.googletagmanager.com',
     'https://www.googleadservices.com', 'https://www.google.com',
     'https://googleads.g.doubleclick.net/pagead/',
   ])
@@ -66,7 +64,10 @@ test('仅首页加载一次 Google Tag Manager，页面和响应头允许初始�
   for (const path of (await assets()).keys()) {
     if (!path.endsWith('.html') || path === '/index.html') continue
     const other = serve(path.endsWith('/index.html') ? path.slice(0,-10) : path)
-    expect(await other.text()).not.toContain('googletagmanager.com')
+    const html = await other.text()
+    expect(html).not.toMatch(/googletagmanager.com|data-gtm=/)
+    expect(html).toContain('id="cookie-settings"')
+    expect(html).toContain('id="cookie-panel"')
     expect(other.headers.get('Content-Security-Policy')).toContain("script-src 'self';")
     expect(other.headers.get('Content-Security-Policy')).not.toContain('doubleclick.net')
   }
@@ -134,9 +135,21 @@ test('站点地图与所有页面的规范地址、摘要、结构化数据一�
   expect(summaries.size).toBe(paths.length)
 })
 
-test('首页仅展示 ChatGPT 的两档月费，所有产品指南仍可访问', async () => {
+test('首页仅展示 ChatGPT 的两档 30 天套餐，所有产品指南仍可访问', async () => {
   const { products, guides } = await import('./products.js')
   const home = await serve('/').text()
+  expect(home).not.toMatch(/服务原型|会员充值反馈/i)
+  expect(home).toContain('<p>Plus 与 Pro 100 月付套餐</p>')
+  expect(home).toContain('并非 OpenAI、Anthropic、Google 或 xAI 的官方网站或授权合作方')
+  expect(home).toContain('一次性购买，有效期 30 天，到期不自动续费')
+  expect(home.match(/<small>\/ 30 天<\/small>/g)).toHaveLength(2)
+  expect(home).toContain('aria-label="Pro 100"')
+  expect(await serve('/chatgpt-pro/').text()).toContain('<h3>ChatGPT Pro 100</h3><strong>¥680 / 30 天</strong>')
+  const regionNotice = '购买前请确认你的账号及所在地区符合 OpenAI 的服务使用条件。'
+  const deliveryNotice = '付款后获取卡密，通过第三方兑换平台为本人账号开通会员。'
+  const plans = home.split('id="plans"')[1].split('</section>')[0]
+  expect(plans).toContain(regionNotice)
+  expect(plans).toContain(deliveryNotice)
   const cards = home.split('id="products">')[1].split('<p class="plan-note">')[0]
   expect([...cards.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1])).toEqual(['ChatGPT'])
   expect([...cards.matchAll(/<strong>(\d+)<\/strong>/g)].map(m => Number(m[1]))).toEqual([138, 680])
@@ -145,11 +158,25 @@ test('首页仅展示 ChatGPT 的两档月费，所有产品指南仍可访问',
     expect(cards.includes(`href="${slug}/"`)).toBe(visible)
     expect(serve('/' + slug + '?a=1').headers.get('Location')).toBe('/' + slug + '/?a=1')
     const html = await serve('/' + slug + '/').text()
-    expect(html).toContain('前往第三方店铺')
+    expect(html.includes(regionNotice)).toBe(visible)
+    expect(html.includes(deliveryNotice)).toBe(visible)
+    if (visible) expect(html).toContain('前往自营店铺')
+    else {
+      const {pricing} = products.find(p => p.name === brand)
+      expect(html).toContain('不销售该产品')
+      expect(html).toContain('href="' + pricing + '"')
+      expect(html).not.toContain(site.shopUrl)
+      expect(html).not.toMatch(/¥|前往自营店铺|如何开通或续费|充值服务/)
+      expect(await serve('/about/').text()).toContain('href="/' + slug + '/"')
+    }
     for (const [plan,,price] of products.find(p => p.name === brand).tiers) {
       if (tier && tier !== plan) continue
-      expect(html).toContain(`<h3>${brand} ${plan}</h3><strong>¥${price} / 月</strong>`)
-      if (visible) expect(cards).toContain(`<strong>${price}</strong>`)
+      if (visible) {
+        expect(html).toContain(`<h3>${brand} ${plan}</h3><strong>¥${price} / 30 天</strong>`)
+        expect(cards).toContain(`<strong>${price}</strong>`)
+      } else {
+        expect(html).toContain(`<th scope="row">${plan}</th><td>${price == null ? '按地区定价' : '$' + price}</td>`)
+      }
     }
   }
 })
@@ -203,7 +230,7 @@ test('站内样式脚本带内容指纹，只有带指纹的资源长期缓存',
   for (const path of ['/','/blog/']) {
     const html = await serve(path).text()
     const urls = [...html.matchAll(/(?:href|src)="([^"]+\.(?:js|css))"/g)]
-    expect(urls).toHaveLength(2)
+    expect(urls).toHaveLength(site.gtmId ? 4 : 2)
     for (const [,src] of urls) {
       const url = new URL(src,site.domain+path)
       const response = serve(url.pathname)
@@ -220,7 +247,7 @@ test('站内样式脚本带内容指纹，只有带指纹的资源长期缓存',
 test('首页对话保留主题跳转，滚动区只显示时间和对话', async () => {
   const html = await serve('/').text()
   const section = html.split('<section id="scenarios"')[1].split('<section id="faq"')[0]
-  expect(section).toContain('<strong>会员充值反馈</strong>')
+  expect(section).toContain('<strong>会员开通常见场景</strong>')
   expect(section).not.toContain('chat-toggle')
   expect(section.split('class="chat-logo" src="' + Bun.escapeHTML(site.logo) + '"')).toHaveLength(5)
   expect(section.split('<small>' + Bun.escapeHTML(site.name) + ' 客服</small>')).toHaveLength(5)
@@ -300,4 +327,21 @@ test('主题覆盖首页和博客的颜色变量，指纹样式包含选中的�
     expect(css).toContain('--primary:' + primary)
     for (const [,name] of css.matchAll(/var\((--[\w-]+)/g)) expect(css).toContain(name + ':')
   }
+})
+
+test('自营店铺的销售、交付及售后责任在各入口一致', async () => {
+  for (const path of ['/', '/about/', '/terms/', '/privacy/', '/refund/', '/contact/', '/chatgpt-plus/', '/chatgpt-pro/']) {
+    const html = await serve(path).text()
+    expect(html).toContain('自营店铺')
+    expect(html).not.toMatch(/纯展示型网站|未获得店铺订单数据|与本站无关|第三方店铺/)
+  }
+  expect(await serve('/about/').text()).toContain('href="../contact/">联系客服')
+  for (const path of ['/', '/terms/', '/refund/']) {
+    const html = await serve(path).text()
+    expect(html).toContain('按封号时剩余的会员天数退费')
+    expect(html).toContain('违规使用导致封号')
+    expect(html).toContain('不予退费')
+    expect(html).not.toContain('按情况协商退款')
+  }
+  expect(await serve('/privacy/').text()).toContain('通过店铺后台或客服沟通')
 })

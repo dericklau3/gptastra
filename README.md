@@ -24,9 +24,15 @@ bun run dev
 | `favicon` | 留空时使用原有多尺寸图标，填写路径时全站使用指定的单个图标。 |
 | `shareImage` | 全站分享封面，使用 1200 × 630 PNG，替换时换用新文件名以避免旧图缓存。 |
 | `shopUrl`、`redeemUrl` | 第三方购买及兑换地址，均需使用 HTTPS。兑换时自动附加来源域名和入口参数。 |
-| `gtmId` | Google Tag Manager 容器 ID。填空字符串时关闭统计，首页使用普通页面的安全策略。 |
+| `gtmId` | Google Tag Manager 容器 ID。填空字符串时关闭 GTM 和 Cookie 设置，首页使用普通页面的安全策略。 |
 
 自定义配色时复制 `themes/green.css` 并保留所有变量，在新文件中调整色值，把文件名去掉 `.css` 后填入 `theme`。构建时只把选中主题合入首页和博客样式，颜色变化会更新资源指纹。新增 HTML 模板使用 `{{name}}` 显示品牌、`{{domain}}` 显示域名。
+
+### Cookie 设置与广告衡量
+
+启用 GTM 后，全站提供 Cookie 设置。浏览器在 localStorage 的 `cookie-consent-history` 中按时间追加允许、拒绝和撤回记录，包含版本、毫秒时间戳、提示文字、按钮、用途与权限。每条记录自选择起 180 天内有效，下次读取时清理过期记录。以最后一条有效选择为准，旧版布尔值不会迁移为授权。初次访问、拒绝或无法读取有效选择时均不加载 GTM。同意后仅首页加载，Consent Mode 只允许广告存储和广告衡量数据，个性化广告和分析存储仍为拒绝。撤回时已加载容器的首页会刷新。若用途或接收方变化，请同步更新隐私政策、提示文字和 `public/consent.js` 的 version 字段，重新征求同意。
+
+发布前请核对容器中的实际标签和触发条件，尤其是自定义 HTML 与第三方标签。本站仅保存浏览器端选择，不向服务器提交同意记录，也不控制店铺或兑换网站的 Cookie。
 
 ### 交付独立源码
 
@@ -38,7 +44,7 @@ bun run dev
 ## 内容维护
 
 - `public/` 存放页面模板、交互脚本、样式、博客及公开资源。首页套餐和产品页在开发服务或构建阶段生成，预览和发布都需要经过生成步骤。
-- `scripts/products.js` 管理套餐、参考价格换算、产品指南和推荐文章。首页与产品页共用套餐数据。购买地址取自站点配置。
+- `scripts/products.js` 管理自营售价、官方定价来源、产品指南和推荐文章。仅标记 `forSale: true` 的产品展示购买入口。首页与产品页共用套餐数据。购买地址取自站点配置。
 - 新增文章时，在 `public/blog/` 添加 HTML，保留现有 H1 和发布日期格式，并在 `public/blog/index.html` 添加对应卡片。卡片摘要用于搜索描述，文章页日期用于 BlogPosting。筛选计数在生成时统计。实质修订后在 article 元素上设置 `data-updated="YYYY-MM-DD"`。
 - `scripts/seo.js` 读取站点配置中的正式域名，生成规范链接、Open Graph、JSON-LD、内链、robots.txt 及 sitemap.xml。目录页使用尾斜杠，文章保留 .html。文章的 lastmod 优先使用明确的更新日期，首次发布使用文章日期。其他页面缺少可靠修改日期时省略 lastmod。
 - `public/_headers` 定义开发服务与 Worker 共用的安全响应头。如需部署到 ChatGPT Sites，请使用独立的项目配置。

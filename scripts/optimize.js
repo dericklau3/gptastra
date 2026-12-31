@@ -9,7 +9,7 @@ export async function optimize(files) {
   // Bun 1.3.11 同时编译多份 CSS 和 JS 会崩溃，逐个构建并按产物内容命名。
   for (const original of entries) {
     const css = original.endsWith('.css')
-    if (css) {
+    if (css && original !== '/consent.css') {
       const [type, file] = files.get(original)
       files.set(original, [type, new File([await file.text(), '\n', theme], original)])
     }

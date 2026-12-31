@@ -2,11 +2,11 @@ import { articles, sources, topics } from './articles.js'
 import { guides } from './products.js'
 
 const information = {
-  about:['关于我们','了解 {{name}} 的服务范围、第三方平台身份及购买流程。'],
+  about:['关于我们','了解 {{name}} 的服务范围、自营店铺及购买流程。'],
   contact:['联系我们','查看 {{name}} 客服时间、联系入口和订单查询需要准备的材料。'],
   terms:['服务条款','查看 {{name}} 的服务说明、下单和交付规则、售后处理及用户责任。'],
   privacy:['隐私政策','了解本站访问数据、外部支付和订单信息的处理说明与联系渠道。'],
-  refund:['退款与售后','查询会员开通失败、兑换异常及已交付订单的售后规则和联系方法。'],
+  refund:['售后与退费','了解订单异常的处理方式、正常使用期间封号的退费规则及客服联系方式。'],
 }
 
 export function infoLinks(prefix) {
@@ -29,13 +29,13 @@ export function informationPages(home, blog, page, put) {
   const terms = template('terms')
   const bodies = {
     about:template('about'), terms, privacy:template('privacy'),
-    refund:terms.match(/<h3>五、退款与售后<\/h3>([\s\S]+?)<\/section>/)[1] +
+    refund:terms.match(/<h3>五、售后与退费<\/h3>([\s\S]+?)<\/section>/)[1] +
       '<p><a href="../contact/">联系客服核查订单</a> · <a href="../terms/">查看完整条款</a></p>',
     contact:`<h2>联系客服</h2>${template('help').replaceAll('src="{{supportQr}}', 'src="../{{supportQr}}')}
       <h2>查询订单前请准备</h2><p>请在原订单渠道确认商品、支付时间和交付状态。联系客服时提供订单编号与问题描述，遮挡无关个人信息，勿提交密码、验证码或完整卡密。</p>
-      <p>付款和订单由第三方店铺处理。<a href="../refund/">查看退款与售后说明</a></p>`,
+      <p>{{name}} 负责自营店铺的订单交付和售后服务。<a href="../refund/">查看售后与退费说明</a></p>`,
   }
-  const actions = {plans:'../#plans', tutorial:'../#tutorial', terms:'../terms/', privacy:'../privacy/'}
+  const actions = {help:'../contact/', plans:'../#plans', tutorial:'../#tutorial', terms:'../terms/', privacy:'../privacy/'}
   for (const [id,[name,summary]] of Object.entries(information)) {
     const content = bodies[id].replaceAll('href="blog/', 'href="../blog/')
       .replace(/<button class="about-link" data-do="(\w+)">(.*?)<\/button>/g, (_,action,text) =>
@@ -58,18 +58,20 @@ export function informationPages(home, blog, page, put) {
 
 const faq = {
   'chatgpt-plus':[['手机已经订阅，网页还要购买吗？','先用同一账号核对会员状态。若收据来自应用商店，请在原商店核对续订，避免重复订阅。'],['Plus 可以支付 API 账单吗？','ChatGPT 个人订阅与开发平台的 API 用量分开计费。']],
-  'chatgpt-pro':[['下单时只写 Pro 够吗？','请确认具体 Pro 档位、使用额度和周期。本站展示一个参考档位，实际可选项以账号和订单为准。'],['如何判断升级生效？','用原账号查看方案全名及下次扣款日，再检查需要的研究或编程工具额度。']],
+  'chatgpt-pro':[['本站的 Pro 套餐对应哪个档位？','本站展示的是 ChatGPT Pro 100 套餐，有效期 30 天。付款前请核对订单中的套餐名称和实付金额。'],['如何判断升级生效？','用原账号查看会员套餐名称及到期日，再检查需要的研究或编程工具额度。']],
   'claude-pro':[['Pro 与 Max 如何选？','先记录长文分析和连续开发时的用量提醒。如果每周多次在交付前中断，再核算 Max 的差价。'],['有会员仍提示付费怎么办？','检查 Claude Code 当前登录身份和组织，确认是否使用了另行计费的开发平台凭据。']],
   gemini:[['Google AI 订阅后为什么看不到办公入口？','确认 Gmail、Docs 和 Google One 当前账号一致，并检查所在地区、语言与组织设置。'],['存储空间够用，视频也够用吗？','存储和生成额度分开计算。按每个镜头试做次数估算用量，再检查目标模型的点数消耗。']],
   grok:[['在 X 里使用和独立网页购买一样吗？','请分别核对账号、目标入口和商品说明，避免默认两个入口共享全部权益。'],['能否用月费判断开发工具额度？','请核对具体工具、用量周期及超额处理方式，单看月费无法确定可执行的任务数。']],
 }
 
 export function buyingGuide(guide, product) {
+  const priceText = price => product.forSale ? '¥' + price : price == null ? '按地区定价' : '$' + price
   const rows = product.tiers.map(([name,usage,price]) =>
-    `<tr><th scope="row">${name}</th><td>¥${price}</td><td>${usage}</td></tr>`).join('')
-  return `<h2>${guide.brand} 档位对比</h2><table><thead><tr><th>档位</th><th>参考月费</th><th>适用场景</th></tr></thead><tbody>${rows}</tbody></table>
+    `<tr><th scope="row">${name}</th><td>${priceText(price)}</td><td>${usage}</td></tr>`).join('')
+  return `<h2>${guide.brand} 档位对比</h2><table><thead><tr><th>档位</th><th>${product.forSale ? product.period + '参考价' : '官方月费'}</th><th>适用场景</th></tr></thead><tbody>${rows}</tbody></table>
+    ${product.forSale ? '' : `<p>价格来源：<a href="${product.pricing}" target="_blank" rel="noopener noreferrer">${guide.brand} 官方定价</a>。实际月费、税费和权益以所在地区的官方页面为准。</p>`}
     <h2>常见问题</h2>${faq[guide.slug].map(([q,a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
-    <p><a href="../blog/${guide.brand.toLowerCase()}/">更多 ${guide.brand} 教程</a> · <a href="../refund/">退款与售后</a></p>`
+    <p><a href="../blog/${guide.brand.toLowerCase()}/">更多 ${guide.brand} 教程</a>${product.forSale ? ' · <a href="../refund/">售后与退费</a>' : ''}</p>`
 }
 
 function existingTags(id) {
@@ -126,7 +128,7 @@ export async function knowledgePages(files, blog, posts, page) {
     }
     const products = guides.filter(g => post.tags.includes(g.brand.toLowerCase()))
     const tags = post.tags.map(tag => `<a href="${tag}/">${topics[tag][0]}</a>`)
-    const links = products.map(g => `<a href="../${g.slug}/">${g.name} 套餐</a>`)
+    const links = products.map(g => `<a href="../${g.slug}/">${g.name} 指南</a>`)
     const recommendations = list.filter(other => other.id !== post.id && !html.includes(`href="${other.id}.html"`))
       .map(other => ({other, score:other.tags.reduce((n,t) => n + (post.tags.includes(t) ? (t==='chatgpt'?1:3) : 0),0)}))
       .filter(item => item.score > 0).sort((a,b) => b.score-a.score).slice(0,3)

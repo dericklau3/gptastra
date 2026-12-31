@@ -1,13 +1,5 @@
 import { site } from './site.js'
-import { createHash } from 'node:crypto'
 
-const init = `
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-`
-const hash = createHash('sha256').update(init).digest('base64')
 const gtm = 'https://www.googletagmanager.com'
 const scripts = `${gtm} https://www.googleadservices.com https://www.google.com`
 const ads = 'https://googleads.g.doubleclick.net'
@@ -26,9 +18,9 @@ co.ve co.vi com.vn vu ws rs co.za co.zm co.zw cat`.split(/\s+/).map(suffix => `h
 const pixels = `${scripts} ${ads} https://pagead2.googlesyndication.com ${regions}`
 // https://developers.google.com/tag-platform/security/guides/csp
 // 保留 Google Ads 官方来源，额外允许实际被拦截的 /pagead/ 脚本。
-const elements = `'self' 'sha256-${hash}' ${scripts}`
+const elements = `'self' ${scripts}`
 
-// 静态页面和 Worker 使用同一套首页策略，只许可这段初始化代码。
+// 静态页面和 Worker 使用同一套首页策略，首页只在用户同意后加载容器。
 export function homePolicy(policy) {
   if (!site.gtmId) return policy
   return policy
@@ -38,10 +30,25 @@ export function homePolicy(policy) {
     .replace("frame-src 'none'", `frame-src ${gtm}`)
 }
 
-export function addGoogleTag(html) {
+export function addConsent(html, path) {
   if (!site.gtmId) return html
-  return html.replace(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/, (_, policy) =>
-    `<meta http-equiv="Content-Security-Policy" content="${homePolicy(policy)}">
-<script>${init}</script>
-<script async src="${gtm}/gtm.js?id=${site.gtmId}"></script>`)
+  const home = path === '/index.html'
+  const prefix = path === '/404.html' ? '/' : '../'.repeat(path.split('/').length - 2)
+  if (home) {
+    html = html.replace(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/, (_, policy) =>
+      `<meta http-equiv="Content-Security-Policy" content="${homePolicy(policy)}">`)
+  }
+  const settings = '<button type="button" id="cookie-settings" aria-controls="cookie-panel" hidden>Cookie 设置</button>'
+  const panel = `<section id="cookie-panel" aria-label="Cookie 设置" hidden>
+    <p>是否允许 Google 使用 Cookie 和页面互动数据衡量广告效果？拒绝不影响使用。<br><a href="${prefix}privacy/">隐私政策</a> · <a href="https://business.safety.google/privacy/" target="_blank" rel="noopener noreferrer">Google 数据使用说明</a></p>
+    <p id="cookie-status" role="status" hidden></p>
+    <div><button type="button" id="cookie-reject">拒绝</button>
+    <button type="button" id="cookie-accept">允许</button></div>
+  </section>`
+  html = html.includes('class="info-links"')
+    ? html.replace('<div class="info-links">', '<div class="info-links">' + settings)
+    : html.replace('</main>', settings + '</main>')
+  return html.replace('</head>', `<link rel="stylesheet" href="${prefix}consent.css">
+    <script defer src="${prefix}consent.js"${home ? ` data-gtm="${site.gtmId}"` : ''}></script></head>`)
+    .replace('</body>', panel + '</body>')
 }

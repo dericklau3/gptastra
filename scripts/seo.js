@@ -1,5 +1,5 @@
 import { site, renderSite } from './site.js'
-import { addGoogleTag } from './google-tag.js'
+import { addConsent } from './google-tag.js'
 import { header, knowledgePages, catalog, buyingGuide, informationPages, infoLinks } from './content.js'
 import { products, guides } from './products.js'
 
@@ -9,10 +9,14 @@ const icons = site.favicon ? `<link rel="icon" href="/${Bun.escapeHTML(site.favi
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">`
 
+const regionsUrl = 'https://help.openai.com/zh-hans-cn/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories'
+const deliveryNotice = '付款后获取卡密，通过第三方兑换平台为本人账号开通会员。实际价格及权益以自营店铺结账页为准。'
+const regionNotice = `购买前请确认你的账号及所在地区符合 OpenAI 的服务使用条件。<a href="${regionsUrl}" target="_blank" rel="noopener noreferrer">查看官方支持地区</a>`
+
 const origin = site.domain
 const escape = Bun.escapeHTML
 const shareImage = new URL(site.shareImage, origin).href
-const link = guide => `<a href="../${guide.slug}/">${guide.name} 套餐</a>`
+const link = guide => `<a href="../${guide.slug}/">${guide.name} 指南</a>`
 const productLinks = list => `<div class="product-links">${list.map(link).join('')}</div>`
 
 function metadata(html, path, description, type, date, updated) {
@@ -37,6 +41,9 @@ function metadata(html, path, description, type, date, updated) {
     })
   }
   const json = JSON.stringify({'@context':'https://schema.org', '@graph':graph}).replaceAll('<','\\u003c')
+  const guide = guides.find(g => path === '/' + g.slug + '/')
+  const imageAlt = guide && !products.find(p => p.name === guide.brand).forSale
+    ? title : site.name + ' AI 会员开通与充值服务'
   const prefix = '../'.repeat(path.split('/').length - 2)
   html = html.replace('</footer>', infoLinks(prefix)+'</footer>')
   return renderSite(html).replaceAll('href="../../index.html', 'href="../../').replaceAll('href="../index.html', 'href="../').replaceAll('href="index.html"', 'href="./"')
@@ -53,12 +60,12 @@ function metadata(html, path, description, type, date, updated) {
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${escape(site.name)} AI 会员开通与充值服务">
+<meta property="og:image:alt" content="${escape(imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escape(title)}">
 <meta name="twitter:description" content="${escape(description)}">
 <meta name="twitter:image" content="${escape(shareImage)}">
-<meta name="twitter:image:alt" content="${escape(site.name)} AI 会员开通与充值服务">
+<meta name="twitter:image:alt" content="${escape(imageAlt)}">
 <script type="application/ld+json">${json}</script>
 </head>`)
 }
@@ -67,14 +74,14 @@ function renderHome(html, posts) {
   const template = id => html.match(new RegExp(`<template id="${id}">([\\s\\S]*?)</template>`))[1]
   const card = template('product-card')
   const feature = template('feature')
-  const cards = products.filter(p => !p.hideCard).map(({ name, tiers, default: initial }) => {
+  const cards = products.filter(p => p.forSale).map(({ name, tiers, period = '月', default: initial }) => {
     const tabs = tiers.map(([plan], i) =>
       `<button class="tier-option${i === initial ? ' active' : ''}" aria-label="${plan}" aria-pressed="${i === initial}">${plan.replace(/^Google AI /,'')}</button>`)
     const panels = tiers.map(([plan, description, price, features], i) => {
       const guide = guides.find(g => g.brand === name && (!g.tier || g.tier === plan))
       return `<div class="tier-panel"${i === initial ? '' : ' hidden'}>
         <a href="${guide.slug}/">${name} ${plan} 开通指南 →</a>
-        <p>${description}</p><div class="price">¥<strong>${price}</strong><small>/ 月</small></div>
+        <p>${description}</p><div class="price">¥<strong>${price}</strong><small>/ ${period}</small></div>
         <ul>${features.map(text => feature.replace('</li>', text + '</li>')).join('')}</ul></div>`
     })
     return card
@@ -91,31 +98,38 @@ function renderHome(html, posts) {
     `<a href="blog/${slug}.html"><small>${label}</small>${posts.get(slug).title}</a>`)
   return html.replace(/<template id="(?:product-card|feature)">[\s\S]*?<\/template>/g, '')
     .replace('<!-- cards -->', cards.join(''))
+    .replace('{{regionsUrl}}', regionsUrl)
+    .replace('<!-- delivery notice -->', deliveryNotice)
+    .replace('<!-- region notice -->', regionNotice)
     .replace('<!-- guides -->', `<section class="wrap block"><div class="heading"><h2>会员开通与使用指南</h2><a href="blog/">全部文章 →</a></div><div class="reading">${links.join('')}</div></section>`)
 }
 
 function landing(guide, blog, posts) {
   const {name, slug, brand, tier, intro, question, advice, check, related} = guide
   const product = products.find(p => p.name === brand)
+  const title = name + (product.forSale ? ' 充值与开通指南' : ' 方案对比与官方定价')
   const offers = product.tiers.filter(([plan]) => !tier || tier === plan)
     .map(([plan, description, price, features]) => `
-      <section><h3>${brand} ${plan}</h3><strong>¥${price} / 月</strong><p>${description}</p>
-      <ul>${features.map(text => `<li>${text}</li>`).join('')}</ul>
-      <a href="{{shopUrl}}" target="_blank" rel="noopener noreferrer">前往第三方店铺</a></section>`)
+      <section><h3>${plan.startsWith(brand) ? plan : brand + ' ' + plan}</h3>${product.forSale ? `<strong>¥${price} / ${product.period}</strong>` : ''}
+      <p>${description}</p><ul>${features.map(text => `<li>${text}</li>`).join('')}</ul>
+      ${product.forSale ? '<a href="{{shopUrl}}" target="_blank" rel="noopener noreferrer">前往自营店铺</a>' : ''}</section>`)
   const tutorials = [...posts.values()].filter(p => p.sections && p.tags[0] === brand.toLowerCase())
   const ids = [...related,...tutorials.map(p=>p.id)]
-  return `${header(blog,name+' 充值与开通指南、套餐价格')}<main class="wrap membership">
+  return `${header(blog,title)}<main class="wrap membership">
     <div class="crumb"><a href="../">首页</a> / ${name}</div>
-    <h1>${name} 充值与开通指南</h1><p>${intro}</p>
-    <h2>套餐与参考月费</h2><div class="offers">${offers.join('')}</div>
-    <p>{{name}} 提供选购指引。实际价格、权益、有效期和退款条件以第三方店铺的商品说明及结账页为准。</p>
+    <h1>${title}</h1><p>${intro}</p>
+    ${product.forSale ? `<h2>套餐与参考价格</h2><p>一次性购买，有效期 ${product.period}，到期不自动续费。${deliveryNotice}</p>`
+      : `<p>本站仅提供 ${brand} 产品介绍和使用指南，不销售该产品。</p><h2>各档功能与适用场景</h2>`}
+    <div class="offers">${offers.join('')}</div>
+    ${product.forSale && brand === 'ChatGPT' ? `<p><small>${regionNotice}</small></p>` : ''}
+    ${product.forSale && brand === 'ChatGPT' ? '<p>{{name}} 为独立第三方会员充值服务平台，与 OpenAI 无隶属或授权合作关系。</p>' : ''}${product.forSale ? '<p>{{name}} 负责自营店铺的销售、交付和售后。第三方发卡平台提供收款、订单管理和发卡服务。请在付款前核对商品说明及结账金额。</p>' : ''}
     <h2>${question}</h2><p>${advice}</p>
-    <h2>如何开通或续费？</h2><ol><li>${check}</li>
+    ${product.forSale ? `<h2>如何开通或续费？</h2><ol><li>${check}</li>
     <li>进入店铺，选择 ${name} 对应商品，核对订阅周期、交付方式和实付金额，保存订单号。</li>
-    <li>按订单说明完成开通，在原账号的订阅页面核对档位和到期日。若未到账，请先联系店铺核查订单，避免重复付款。</li></ol>
+    <li>按订单说明完成开通，在原账号的订阅页面核对档位和到期日。若未到账，请先联系店铺核查订单，避免重复付款。</li></ol>` : `<p>${check}</p>`}
     ${buyingGuide(guide,product)}
     <section class="more"><h2>相关阅读</h2>${ids.map(id => `<a href="../blog/${id}.html">${posts.get(id).title}</a>`).join('')}</section>
-    <h2>其他会员套餐</h2>${productLinks(guides.filter(g => g.slug !== slug))}
+    <h2>更多产品指南</h2>${productLinks(guides.filter(g => g.slug !== slug))}
     </main><footer>© {{name}} · <a href="../#faq">常见问题</a> · <a href="../blog/">会员知识库</a></footer></body></html>`
 }
 
@@ -125,6 +139,7 @@ export async function generatePages(files) {
   function put(path, content, type) {
     if (type === 'text/html') {
       if (path === '/404.html') content = renderSite(content)
+      content = addConsent(content, path)
       content = content.replace(/<link rel="icon"[^>]*>/g, '').replace('</head>', icons + '\n</head>')
     }
     files.set(path, [type + '; charset=utf-8', new File([content], path)])
@@ -139,7 +154,7 @@ export async function generatePages(files) {
   const posts = catalog(blog)
   const index = await knowledgePages(files, blog, posts, page)
   informationPages(home,blog,page,put)
-  page('/', addGoogleTag(renderHome(home,posts)), '了解 ChatGPT Plus 与 Pro 的月付套餐、使用场景和订阅常见问题，并查阅 AI 会员知识库。', 'WebSite')
+  page('/', renderHome(home,posts), '了解 ChatGPT Plus 与 Pro 100 的 30 天套餐（一次性购买，到期不自动续费）、使用场景和订阅常见问题，并查阅 AI 会员知识库。', 'WebSite')
   page('/blog/', index,
     '查找 ChatGPT Plus 开通、续费与售后教程，比较 AI 会员套餐，学习文件分析、搜索、编程与隐私管理。', 'CollectionPage')
   for (const guide of guides) page('/' + guide.slug + '/', landing(guide,blog,posts), guide.intro, 'WebPage')

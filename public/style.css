@@ -300,6 +300,7 @@ dialog:has(.tutorial-modal) h2{font-size:clamp(19px,4vw,28px)}
 #products article .btn:hover {border-color:var(--primary);color:var(--primary)}
 #products article .btn,.payment-methods {margin-top:20px}
 .plan-note {padding:0 5px}
+.plan-note a {color:var(--primary);text-decoration:underline;text-underline-offset:2px}
 #plans + .block,#guide,#faq {margin-top:26px;background:var(--surface);border-radius:22px;padding:30px 32px}
 h2 {font-size:24px;letter-spacing:0}
 .reading a,#steps :is(a,button) {background:var(--paper);border-radius:14px}
