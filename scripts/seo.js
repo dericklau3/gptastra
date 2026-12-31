@@ -22,7 +22,7 @@ function metadata(html, path, description, type, date, updated) {
   const publisher = { '@type': 'Organization', name: site.name, url: origin + '/' }
   const page = { '@type': type, name: title, url, description, inLanguage: 'zh-CN', image: shareImage, publisher }
   if (date) Object.assign(page, {
-    author: publisher, dateModified: updated, headline: html.match(/<h1>(.*?)<\/h1>/)[1], datePublished: date, mainEntityOfPage: url,
+    author: publisher, dateModified: updated || date, headline: html.match(/<h1>(.*?)<\/h1>/)[1], datePublished: date, mainEntityOfPage: url,
   })
   const graph = [page]
   if (path !== '/') {
@@ -139,7 +139,7 @@ export async function generatePages(files) {
   const posts = catalog(blog)
   const index = await knowledgePages(files, blog, posts, page)
   informationPages(home,blog,page,put)
-  page('/', addGoogleTag(renderHome(home,posts)), '查看 ChatGPT、Claude、Gemini、Grok 的会员套餐、参考月费和购买渠道，了解开通流程、自助兑换及订单常见问题。', 'WebSite')
+  page('/', addGoogleTag(renderHome(home,posts)), '了解 ChatGPT Plus 与 Pro 的月付套餐、使用场景和订阅常见问题，并查阅 AI 会员知识库。', 'WebSite')
   page('/blog/', index,
     '查找 ChatGPT Plus 开通、续费与售后教程，比较 AI 会员套餐，学习文件分析、搜索、编程与隐私管理。', 'CollectionPage')
   for (const guide of guides) page('/' + guide.slug + '/', landing(guide,blog,posts), guide.intro, 'WebPage')

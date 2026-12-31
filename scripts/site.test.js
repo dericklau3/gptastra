@@ -123,6 +123,9 @@ test('站点地图与所有页面的规范地址、摘要、结构化数据一�
     if (path.endsWith('.html')) {
       expect(page['@type']).toBe('BlogPosting')
       expect(page.datePublished).toMatch(/^\d{4}-\d\d-\d\d$/)
+      expect(page.dateModified).toMatch(/^\d{4}-\d\d-\d\d$/)
+      expect(page.dateModified >= page.datePublished).toBe(true)
+      expect(await serve('/sitemap.xml').text()).toContain(`<loc>${url}</loc><lastmod>${page.dateModified}</lastmod>`)
     }
   }
   expect(titles.size).toBe(paths.length)
