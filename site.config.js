@@ -10,5 +10,5 @@ export default {
   redeemUrl: 'https://ai.manai.lol/',
   supportQr: 'assets/support-qr.png?v=wecom1',
   supportHours: '08:00–24:00',
-  gtmId: 'GTM-5BBJXC3W', // 留空关闭统计以及首页对应的 CSP 放行
+  gtmId: 'GTM-P8WW7LJB', // 留空关闭统计以及首页对应的 CSP 放行
 }

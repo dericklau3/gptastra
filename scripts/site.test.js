@@ -36,7 +36,9 @@ test('仅首页加载一次 Google Tag Manager，页面和响应头允许初始�
   }
   const src = 'https://www.googletagmanager.com/gtm.js?id=' + site.gtmId
   expect(home.split('</head>')[0].split(src)).toHaveLength(2)
-  const init = home.split(`<script async src="${src}"></script>`)[1].trimStart().split('</script>')[0].slice('<script>'.length)
+  const scripts = home.split(`<script async src="${src}"></script>`)[0]
+  const init = scripts.slice(scripts.lastIndexOf('<script>') + '<script>'.length, scripts.lastIndexOf('</script>'))
+  expect(init).toContain("window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'})")
   expect(init).toContain("gtag('js', new Date())")
   const hash = createHash('sha256').update(init).digest('base64')
   const meta = home.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1]

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 
 const init = `
   window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 `
@@ -41,6 +42,6 @@ export function addGoogleTag(html) {
   if (!site.gtmId) return html
   return html.replace(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/, (_, policy) =>
     `<meta http-equiv="Content-Security-Policy" content="${homePolicy(policy)}">
-<script async src="${gtm}/gtm.js?id=${site.gtmId}"></script>
-<script>${init}</script>`)
+<script>${init}</script>
+<script async src="${gtm}/gtm.js?id=${site.gtmId}"></script>`)
 }
