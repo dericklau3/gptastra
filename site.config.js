@@ -5,7 +5,7 @@ export default {
   theme: 'green', // 对应 themes/<名称>.css
   logo: 'assets/astra.svg',
   shareImage: 'assets/gptastra-share-v1.png', // 分享封面，使用 1200 × 630 的 PNG
-  favicon: 'assets/astra.svg', // 留空使用 public/ 下原有的多尺寸 ICO、PNG，或指定单个 SVG、PNG、ICO
+  favicon: '', // 留空使用 public/ 下原有的多尺寸 ICO、PNG，或指定单个 SVG、PNG、ICO
   shopUrl: 'https://wzyp.cn/shop/gptastra',
   redeemUrl: 'https://ai.manai.lol/',
   supportQr: 'assets/support-qr.png?v=wecom1',
