@@ -24,10 +24,16 @@ test('构建产物逐文件匹配源码，所有页面的静态引用可访问',
   }
 })
 
-test('全站提供 Cookie 设置，仅首页允许经同意动态加载 GTM', async () => {
+test('全站提供 Cookie 设置，仅首页和两个自营产品页允许经同意动态加载 GTM', async () => {
   const response = serve('/')
   const home = await response.text()
+  const products = ['/chatgpt-plus/', '/chatgpt-pro/']
   if (!site.gtmId) {
+    for (const path of products) {
+      const product = serve(path)
+      expect(await product.text()).not.toMatch(/data-gtm=|googletagmanager.com|cookie-panel/)
+      expect(product.headers.get('Content-Security-Policy')).toBe(response.headers.get('Content-Security-Policy'))
+    }
     expect(home).not.toContain('googletagmanager.com')
     expect(home).not.toContain('window.dataLayer')
     expect(response.headers.get('Content-Security-Policy')).toBe(serve('/blog/').headers.get('Content-Security-Policy'))
@@ -65,9 +71,17 @@ test('全站提供 Cookie 设置，仅首页允许经同意动态加载 GTM', as
     if (!path.endsWith('.html') || path === '/index.html') continue
     const other = serve(path.endsWith('/index.html') ? path.slice(0,-10) : path)
     const html = await other.text()
-    expect(html).not.toMatch(/googletagmanager.com|data-gtm=/)
     expect(html).toContain('id="cookie-settings"')
     expect(html).toContain('id="cookie-panel"')
+    if (products.includes(path.replace(/index\.html$/, ''))) {
+      expect(html).toContain('href="' + site.shopUrl + '"')
+      expect(html.split('data-gtm="' + site.gtmId + '"')).toHaveLength(2)
+      expect(html).not.toContain('googletagmanager.com/gtm.js')
+      expect(html).toContain('http-equiv="Content-Security-Policy" content="' + meta + '"')
+      expect(other.headers.get('Content-Security-Policy')).toBe(response.headers.get('Content-Security-Policy'))
+      continue
+    }
+    expect(html).not.toMatch(/googletagmanager.com|data-gtm=/)
     expect(other.headers.get('Content-Security-Policy')).toContain("script-src 'self';")
     expect(other.headers.get('Content-Security-Policy')).not.toContain('doubleclick.net')
   }

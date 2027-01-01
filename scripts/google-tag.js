@@ -20,8 +20,12 @@ const pixels = `${scripts} ${ads} https://pagead2.googlesyndication.com ${region
 // 保留 Google Ads 官方来源，额外允许实际被拦截的 /pagead/ 脚本。
 const elements = `'self' ${scripts}`
 
-// 静态页面和 Worker 使用同一套首页策略，首页只在用户同意后加载容器。
-export function homePolicy(policy) {
+// 静态页面和 Worker 共用同一份允许加载容器的页面清单。
+export const gtmPages = site.gtmId
+  ? ['/index.html', '/chatgpt-plus/index.html', '/chatgpt-pro/index.html']
+  : []
+
+export function gtmPolicy(policy) {
   if (!site.gtmId) return policy
   return policy
     .replace("script-src 'self'", `script-src ${elements}; script-src-elem ${elements} ${ads}/pagead/`)
@@ -32,15 +36,15 @@ export function homePolicy(policy) {
 
 export function addConsent(html, path) {
   if (!site.gtmId) return html
-  const home = path === '/index.html'
+  const tracked = gtmPages.includes(path)
   const prefix = path === '/404.html' ? '/' : '../'.repeat(path.split('/').length - 2)
-  if (home) {
+  if (tracked) {
     html = html.replace(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/, (_, policy) =>
-      `<meta http-equiv="Content-Security-Policy" content="${homePolicy(policy)}">`)
+      `<meta http-equiv="Content-Security-Policy" content="${gtmPolicy(policy)}">`)
   }
   const settings = '<button type="button" id="cookie-settings" aria-controls="cookie-panel" hidden>Cookie 设置</button>'
   const panel = `<section id="cookie-panel" aria-label="Cookie 设置" hidden>
-    <p>是否允许 Google 使用 Cookie 和页面互动数据衡量广告效果？拒绝不影响使用。<br><a href="${prefix}privacy/">隐私政策</a> · <a href="https://business.safety.google/privacy/" target="_blank" rel="noopener noreferrer">Google 数据使用说明</a></p>
+    <p>是否允许 Google 在首页、Plus 和 Pro 产品页使用 Cookie 和页面互动数据衡量广告效果？拒绝不影响使用。<br><a href="${prefix}privacy/">隐私政策</a> · <a href="https://business.safety.google/privacy/" target="_blank" rel="noopener noreferrer">Google 数据使用说明</a></p>
     <p id="cookie-status" role="status" hidden></p>
     <div><button type="button" id="cookie-reject">拒绝</button>
     <button type="button" id="cookie-accept">允许</button></div>
@@ -49,6 +53,6 @@ export function addConsent(html, path) {
     ? html.replace('<div class="info-links">', '<div class="info-links">' + settings)
     : html.replace('</main>', settings + '</main>')
   return html.replace('</head>', `<link rel="stylesheet" href="${prefix}consent.css">
-    <script defer src="${prefix}consent.js"${home ? ` data-gtm="${site.gtmId}"` : ''}></script></head>`)
+    <script defer src="${prefix}consent.js"${tracked ? ` data-gtm="${site.gtmId}"` : ''}></script></head>`)
     .replace('</body>', panel + '</body>')
 }

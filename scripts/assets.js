@@ -1,5 +1,5 @@
 import { checkImages } from './site.js'
-import { homePolicy } from './google-tag.js'
+import { gtmPages, gtmPolicy } from './google-tag.js'
 import { optimize } from './optimize.js'
 import { generatePages } from './seo.js'
 import { extname } from 'node:path'
@@ -39,5 +39,5 @@ export async function securityHeaders() {
     headers.set(line.slice(0, i).trim(), line.slice(i + 1).trim())
   }
   const policy = Object.fromEntries(headers)
-  return { policy, homeCsp: homePolicy(policy['content-security-policy']) }
+  return { policy, gtmPages, gtmCsp: gtmPolicy(policy['content-security-policy']) }
 }

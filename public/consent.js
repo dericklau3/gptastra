@@ -1,7 +1,7 @@
 ;(() => {
   const container = document.currentScript.dataset.gtm
   const key = 'cookie-consent-history'
-  const version = 'v2'
+  const version = 'v3'
   const lifetime = 180 * 86400000
   const panel = document.getElementById('cookie-panel')
   const settings = document.getElementById('cookie-settings')
